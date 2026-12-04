@@ -1,0 +1,29 @@
+{
+  "name": "cxl-memory-poison-isolation-validator",
+  "version": "1.0.0",
+  "description": "Simulated CXL memory poison / page migration / cache writeback / hotplug isolation validator for Node.js 24",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.16.0"
+  },
+  "bin": {
+    "cxl-validate": "src/cli.js"
+  },
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/cli.js examples/cxl-scenario.json",
+    "demo": "node src/cli.js"
+  },
+  "keywords": [
+    "cxl",
+    "cxl-memory",
+    "poison",
+    "isolation",
+    "page-migration",
+    "hotplug",
+    "node-test",
+    "simulation"
+  ]
+}

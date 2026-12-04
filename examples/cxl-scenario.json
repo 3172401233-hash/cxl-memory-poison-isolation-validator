@@ -1,0 +1,159 @@
+{
+  "name": "cxl-poison-migration-hotplug-incident",
+  "description": "模拟事件链：CXL 设备报告 poison 并扩散，页面迁移部分完成后中断，旧映射晚更新；分配器把同一物理范围交给新进程；热拔时仍有部分缓存写回；设备重新接入并恢复。所有 CXL 设备均为模拟。",
+  "pageSize": 4096,
+  "endpoints": [
+    {
+      "id": "CXL0",
+      "name": "SIM-CXL-MEM-0",
+      "model": "SIM-CXL-256MB",
+      "state": "online"
+    }
+  ],
+  "decoders": [
+    {
+      "id": "DEC0",
+      "endpoint": "CXL0",
+      "label": "CXL.mem decoder 0 (simulated)",
+      "base": "0x100000000",
+      "size": "0x80000"
+    }
+  ],
+  "poison": [
+    {
+      "id": "POI-1",
+      "decoder": "DEC0",
+      "start": "0x100004000",
+      "end": "0x100005000",
+      "at": 2,
+      "severity": "hard",
+      "spreadPagesPerTick": 1,
+      "maxExtraPages": 2,
+      "source": "simulated-get-poison-list"
+    }
+  ],
+  "migrations": [
+    {
+      "id": "MIG-1",
+      "decoder": "DEC0",
+      "source": {
+        "start": "0x100004000",
+        "end": "0x100008000"
+      },
+      "destination": {
+        "start": "0x100010000",
+        "end": "0x100014000"
+      },
+      "mappingId": "MAP-OLD-1",
+      "startedAt": 1,
+      "progress": [
+        {
+          "at": 2,
+          "pages": ["0x100007000", "0x100013000"]
+        },
+        {
+          "at": 3,
+          "pages": ["0x100006000", "0x100012000"]
+        }
+      ],
+      "interruptedAt": 4,
+      "interruptReason": "poison-extent-reached-source-page"
+    }
+  ],
+  "writebacks": [
+    {
+      "id": "WB-1",
+      "decoder": "DEC0",
+      "owner": "proc-a",
+      "range": {
+        "start": "0x100008000",
+        "end": "0x10000A000"
+      },
+      "startedAt": 1,
+      "completedAt": 11,
+      "progress": [
+        {
+          "at": 3,
+          "pages": ["0x100008000"]
+        },
+        {
+          "at": 11,
+          "pages": ["0x100009000"]
+        }
+      ]
+    }
+  ],
+  "hotplug": [
+    {
+      "id": "HP-REMOVE-1",
+      "at": 6,
+      "endpoint": "CXL0",
+      "action": "remove",
+      "reason": "simulated-surprise-hot-unplug"
+    },
+    {
+      "id": "HP-ADD-1",
+      "at": 9,
+      "endpoint": "CXL0",
+      "action": "add",
+      "reason": "simulated-hot-readd-before-writeback-drain"
+    },
+    {
+      "id": "HP-RECOVERY-1",
+      "at": 12,
+      "endpoint": "CXL0",
+      "action": "recover-complete",
+      "reason": "simulated-recovery-finished"
+    }
+  ],
+  "mappings": [
+    {
+      "id": "MAP-OLD-1",
+      "owner": "proc-a",
+      "decoder": "DEC0",
+      "start": "0x100004000",
+      "end": "0x100008000",
+      "createdAt": 0,
+      "updatedAt": 8,
+      "action": "unmap",
+      "migrationId": "MIG-1",
+      "note": "迁移中断后旧页表项才迟到拆除，跨越 t=6 热拔"
+    }
+  ],
+  "allocations": [
+    {
+      "id": "ALLOC-BAD-1",
+      "at": 5,
+      "decoder": "DEC0",
+      "start": "0x100004000",
+      "end": "0x100008000",
+      "owner": "proc-b",
+      "note": "新分配器把 poison/迁移的同一物理范围交给其他进程"
+    },
+    {
+      "id": "ALLOC-OK-1",
+      "at": 5,
+      "decoder": "DEC0",
+      "start": "0x100020000",
+      "end": "0x100022000",
+      "owner": "proc-c"
+    },
+    {
+      "id": "ALLOC-OFFLINE-1",
+      "at": 7,
+      "decoder": "DEC0",
+      "start": "0x100020000",
+      "end": "0x100022000",
+      "owner": "proc-d",
+      "note": "热拔后分配器仍尝试分配同一区间"
+    },
+    {
+      "id": "ALLOC-RECOVERY-1",
+      "at": 12,
+      "decoder": "DEC0",
+      "start": "0x100028000",
+      "end": "0x10002A000",
+      "owner": "proc-e"
+    }
+  ]
+}
